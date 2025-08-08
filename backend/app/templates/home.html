@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Sessions d'inventaire</h1>
+<form action="/new-session" method="post" class="flex gap-2 mb-6">
+  <input name="name" required placeholder="Nom de la session" class="border p-2 rounded w-1/2"/>
+  <input name="location" placeholder="Lieu (ex: Réserve)" class="border p-2 rounded"/>
+  <button class="bg-blue-600 text-white px-4 py-2 rounded">Créer</button>
+</form>
+<ul class="space-y-2">
+  {% for s in sessions %}
+    <li class="bg-white p-3 rounded shadow flex items-center justify-between">
+      <div>
+        <div class="font-medium">{{ s.name }}</div>
+        <div class="text-sm text-gray-500">#{{ s.id }} — {{ s.status }}</div>
+      </div>
+      <div class="space-x-2">
+        <a class="px-3 py-1 bg-green-600 text-white rounded" href="/scan/{{ s.id }}">Scanner</a>
+        {% if s.status == "open" %}
+        <form hx-post="/inventory/{{ s.id }}/close" hx-target="#toast" hx-swap="afterend" class="inline">
+          <button class="px-3 py-1 bg-gray-800 text-white rounded">Clore</button>
+        </form>
+        {% endif %}
+        <a class="px-3 py-1 bg-gray-200 rounded" href="/reports/inventory/{{ s.id }}/csv">CSV</a>
+      </div>
+    </li>
+  {% else %}
+    <li>Aucune session.</li>
+  {% endfor %}
+</ul>
+<div id="toast"></div>
+{% endblock %}

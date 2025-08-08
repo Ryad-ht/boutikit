@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Produits</h1>
+<form method="get" class="flex gap-2 mb-4">
+  <input name="q" value="{{ q }}" placeholder="Recherche nom/EAN" class="border p-2 rounded flex-1"/>
+  <button class="bg-blue-600 text-white px-4 py-2 rounded">Chercher</button>
+</form>
+<table class="w-full bg-white rounded shadow">
+  <thead>
+    <tr class="text-left border-b">
+      <th class="p-2">EAN</th>
+      <th class="p-2">Nom</th>
+      <th class="p-2">Catégorie</th>
+      <th class="p-2">Prix HT</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for p in products %}
+    <tr class="border-b">
+      <td class="p-2">{{ p.barcode }}</td>
+      <td class="p-2">{{ p.name }}</td>
+      <td class="p-2">{{ p.category or "" }}</td>
+      <td class="p-2">{{ "%.2f"|format(p.price_ht or 0) }}</td>
+    </tr>
+    {% else %}
+    <tr><td class="p-2" colspan="4">Aucun produit.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="mt-4">
+  <form action="/products/import" method="post" enctype="multipart/form-data" class="flex items-center gap-2">
+    <label class="bg-gray-200 px-3 py-2 rounded cursor-pointer">
+      <input type="file" name="file" class="hidden" onchange="this.form.submit()"/>
+      Import CSV
+    </label>
+    <span class="text-sm text-gray-500">Colonnes: barcode,name,category,price_ht,tva,cost</span>
+  </form>
+</div>
+{% endblock %}

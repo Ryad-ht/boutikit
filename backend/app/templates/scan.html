@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-semibold mb-4">Scan inventaire — Session #{{ session_id }}</h1>
+<div x-data="scanApp({{ session_id }})" class="space-y-4">
+  <div class="bg-white p-4 rounded shadow">
+    <video id="video" class="w-full rounded"></video>
+    <div class="flex gap-2 mt-2">
+      <input x-model="manual" placeholder="Code barre manuel" class="border p-2 rounded flex-1"/>
+      <button @click="submitManual" class="bg-blue-600 text-white px-4 py-2 rounded">Ajouter</button>
+    </div>
+    <div class="text-sm text-gray-500 mt-2">Si la caméra ne fonctionne pas, utilisez la saisie manuelle.</div>
+  </div>
+  <div class="bg-white p-4 rounded shadow">
+    <h2 class="font-medium mb-2">Derniers scans</h2>
+    <ul>
+      <template x-for="l in lines.slice(-5).reverse()" :key="l.id">
+        <li class="text-sm">#<span x-text="l.id"></span> — <span x-text="l.product.name"></span> — Qté <span x-text="l.counted_qty"></span></li>
+      </template>
+    </ul>
+  </div>
+</div>
+
+<script>
+function scanApp(sessionId){
+  return {
+    manual: "",
+    lines: [],
+    codeReader: null,
+    async submitManual(){
+      if(!this.manual) return;
+      await this.submitCode(this.manual);
+      this.manual = "";
+    },
+    async submitCode(code){
+      try{
+        const resp = await fetch(`/inventory/${sessionId}/scan`, {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify({barcode: code, qty: 1})
+        });
+        const data = await resp.json();
+        if (data.line_id){
+          this.lines.push({id: data.line_id, product: data.product, counted_qty: data.counted_qty});
+          if (navigator.vibrate) navigator.vibrate(60);
+        }
+      }catch(e){ console.error(e); }
+    },
+    async start(){
+      try{
+        this.codeReader = new ZXing.BrowserMultiFormatReader();
+        const videoInputDevices = await this.codeReader.listVideoInputDevices();
+        const deviceId = videoInputDevices[0]?.deviceId;
+        await this.codeReader.decodeFromVideoDevice(deviceId, "video", (result, err) => {
+          if(result){
+            this.submitCode(result.getText());
+          }
+        });
+      }catch(e){
+        console.warn("Camera init failed", e);
+      }
+    }
+  }
+}
+document.addEventListener("alpine:init", () => {
+  const el = document.querySelector('[x-data]');
+  const comp = Alpine.evaluate(el, el.getAttribute('x-data'));
+  Alpine.mutateDom(() => { comp.start && comp.start(); });
+});
+</script>
+{% endblock %}

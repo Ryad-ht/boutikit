@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>BoutiKit</title>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/@zxing/library@latest"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+  <header class="p-4 bg-white shadow flex items-center justify-between">
+    <a href="/" class="font-bold text-xl">BoutiKit • Inventaire</a>
+    <nav class="space-x-4">
+      <a href="/" class="text-blue-600">Sessions</a>
+      <a href="/products" class="text-blue-600">Produits</a>
+    </nav>
+  </header>
+  <main class="p-4 max-w-4xl mx-auto">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
