@@ -28,17 +28,31 @@ async def import_products(file: UploadFile = File(...), session: Session = Depen
     content = await file.read()
     text = content.decode("utf-8", errors="ignore")
     reader = csv.DictReader(io.StringIO(text))
-    count = 0
+    created = updated = skipped = 0
     for row in reader:
-        product = Product(
-            barcode=row.get("barcode") or row.get("ean") or "",
-            name=row.get("name") or row.get("label") or "Sans nom",
-            category=row.get("category") or None,
-            price_ht=float(row.get("price_ht") or row.get("price") or 0) if row.get("price_ht") or row.get("price") else 0.0,
-            tva=float(row.get("tva") or 0.2),
-            cost=float(row.get("cost") or 0.0),
-        )
+        barcode = (row.get("barcode") or row.get("ean") or "").strip()
+        if not barcode:
+            skipped += 1
+            continue
+        try:
+            price = float(row.get("price_ht") or row.get("price") or 0)
+            tva = float(row.get("tva") or 0.2)
+            cost = float(row.get("cost") or 0)
+        except ValueError:
+            skipped += 1
+            continue
+        # un code-barres = un produit : on met à jour au lieu de créer un doublon
+        product = session.exec(select(Product).where(Product.barcode == barcode)).first()
+        if product:
+            updated += 1
+        else:
+            product = Product(barcode=barcode)
+            created += 1
+        product.name = row.get("name") or row.get("label") or product.name or "Sans nom"
+        product.category = row.get("category") or product.category
+        product.price_ht = price
+        product.tva = tva
+        product.cost = cost
         session.add(product)
-        count += 1
     session.commit()
-    return {"imported": count}
+    return {"imported": created + updated, "created": created, "updated": updated, "skipped": skipped}

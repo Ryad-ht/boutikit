@@ -14,7 +14,7 @@
     <h2 class="font-medium mb-2">Derniers scans</h2>
     <ul>
       <template x-for="l in lines.slice(-5).reverse()" :key="l.id">
-        <li class="text-sm">#<span x-text="l.id"></span> — <span x-text="l.product.name"></span> — Qté <span x-text="l.counted_qty"></span></li>
+        <li class="text-sm">#<span x-text="l.id"></span> — <span x-text="l.product.name"></span> — Compté <span x-text="l.counted_qty"></span> (écart <span x-text="l.delta"></span>)</li>
       </template>
     </ul>
   </div>
@@ -40,7 +40,9 @@ function scanApp(sessionId){
         });
         const data = await resp.json();
         if (data.line_id){
-          this.lines.push({id: data.line_id, product: data.product, counted_qty: data.counted_qty});
+          // une ligne par produit : on remplace l'entrée existante
+          this.lines = this.lines.filter(l => l.id !== data.line_id);
+          this.lines.push({id: data.line_id, product: data.product, counted_qty: data.counted_qty, delta: data.delta});
           if (navigator.vibrate) navigator.vibrate(60);
         }
       }catch(e){ console.error(e); }

@@ -9,8 +9,15 @@ from .routers import products as products_router
 from .routers import inventory as inventory_router
 from .routers import reports as reports_router
 import os
+from contextlib import asynccontextmanager
 
-app = FastAPI(title="BoutiKit (Inventaire)")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="BoutiKit (Inventaire)", lifespan=lifespan)
 
 BASE_DIR = os.path.dirname(__file__)
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
@@ -24,14 +31,10 @@ app.include_router(products_router.router)
 app.include_router(inventory_router.router)
 app.include_router(reports_router.router)
 
-@app.on_event("startup")
-def on_startup():
-    init_db()
-
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, session: Session = Depends(get_session)):
     sessions = session.exec(select(InventorySession).order_by(InventorySession.id.desc())).all()
-    return templates.TemplateResponse("home.html", {"request": request, "sessions": sessions})
+    return templates.TemplateResponse(request, "home.html", {"sessions": sessions})
 
 @app.post("/new-session")
 def new_session(name: str = Form(...), location: str | None = Form(None), session: Session = Depends(get_session)):
@@ -54,7 +57,7 @@ def scan_page(session_id: int, request: Request, session: Session = Depends(get_
     inv = session.get(InventorySession, session_id)
     if not inv:
         return RedirectResponse("/")
-    return templates.TemplateResponse("scan.html", {"request": request, "session_id": session_id})
+    return templates.TemplateResponse(request, "scan.html", {"session_id": session_id})
 
 @app.get("/products", response_class=HTMLResponse)
 def products_page(request: Request, q: str | None = None, session: Session = Depends(get_session)):
@@ -63,4 +66,4 @@ def products_page(request: Request, q: str | None = None, session: Session = Dep
         like = f"%{q}%"
         stmt = stmt.where((Product.name.ilike(like)) | (Product.barcode.ilike(like)))
     prods = session.exec(stmt).all()
-    return templates.TemplateResponse("products.html", {"request": request, "products": prods, "q": q or ""})
+    return templates.TemplateResponse(request, "products.html", {"products": prods, "q": q or ""})
